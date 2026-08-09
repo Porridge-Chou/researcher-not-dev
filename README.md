@@ -1,415 +1,86 @@
 # Researcher, Not Developer
 
-**A lightweight Agent Skill for research-first coding with Codex and other Skill-compatible coding agents.**
+<p align="center">
+  <strong>让 Coding Agent 像研究者一样工作，而不是像生产软件工程师一样工作。</strong>
+</p>
 
-`researcher-not-dev` is designed for exploratory AI research, paper reproduction, baseline implementation, ablation studies, model experiments, and rapid hypothesis testing.
+<p align="center">
+  <b>简体中文</b> · <a href="./README.en.md">English</a>
+</p>
 
-Its purpose is simple:
+一个面向 **AI / ML 探索性科研** 的轻量级 Agent Skill。
 
-> Spend engineering effort only where it improves the credibility or speed of the research.
+Coding Agent 通常擅长构建可靠、完整、可维护的软件，但科研实验的目标往往不同：
 
-The Skill discourages coding agents from turning exploratory research repositories into production software projects.
+> **用尽可能低的成本，尽快获得可信的实验结论。**
 
----
+当你只是想验证：
 
-## Why?
+> “这个新 loss 能不能超过 baseline？”
 
-Coding agents are often trained and prompted around general software-engineering best practices.
+你可能并不需要 Agent 先重构训练框架、增加配置系统、补齐异常处理和单元测试。
 
-Those practices are useful for production systems, but they can become counterproductive during exploratory research.
+`researcher-not-dev` 将 Agent 的优化目标从：
 
-A research task such as:
+**Production-ready software**
 
-> Implement this loss and check whether it improves the baseline.
+转向：
 
-can easily drift into:
+**Trustworthy research evidence**
 
-- refactoring the training framework;
-- adding configuration abstractions;
-- handling hypothetical invalid inputs;
-- introducing extensive type annotations;
-- writing broad unit-test suites;
-- adding logging infrastructure;
-- improving backward compatibility;
-- creating generic wrappers;
-- formatting unrelated files;
-- building infrastructure before any experiment runs.
+## What Changes
 
-All of these can be reasonable engineering work.
+* **Evidence > Infrastructure**
+  证据 > 基础设施
 
-But they do not necessarily answer the research question.
+* **Scientific correctness > Production completeness**
+  科研正确性 > 生产级完整性
 
-For exploratory research, the scarce resource is usually not software architecture quality.
+* **Minimal experiment > Complete system**
+  最小实验 > 完整系统
 
-It is **iteration time**.
+* **Minimal patch > Broad refactor**
+  最小修改 > 大规模重构
 
-The important question is:
+* **Fail fast > Silent fallback**
+  快速失败 > 静默兜底
 
-> Does the idea actually work?
+* **Negative results > Endless tuning**
+  负面结果 > 无休止调参
 
-`researcher-not-dev` changes the optimization target from:
+## Quick Start
 
-**production-ready software**
+### 安装
 
-to:
-
-**fast, trustworthy research evidence**.
-
----
-
-# Core Philosophy
-
-## 1. Scientific rigor is not defensive programming
-
-The Skill does **not** tell Codex to be careless.
-
-It distinguishes two kinds of robustness.
-
-### Scientific robustness
-
-These checks matter because mistakes can invalidate experimental conclusions:
-
-- train/test leakage;
-- patient or sample leakage;
-- label misalignment;
-- incorrect metrics;
-- unintended broadcasting;
-- NaN/Inf;
-- preprocessing differences;
-- train/eval mode errors;
-- unfair baseline comparisons;
-- accidental configuration changes;
-- disconnected modules;
-- missing gradients.
-
-These should be checked aggressively when relevant.
-
-### Production robustness
-
-These are often unnecessary during controlled research experiments:
-
-- exhaustive input validation;
-- generic fallbacks;
-- compatibility layers;
-- extensive exception hierarchies;
-- retry systems;
-- broad configuration frameworks;
-- comprehensive test coverage;
-- CI/CD;
-- support for hypothetical input formats;
-- backward compatibility;
-- speculative extensibility.
-
-The principle is therefore not:
-
-> Test less.
-
-It is:
-
-> Test what can invalidate the scientific conclusion.
-
----
-
-# 2. Fail Fast
-
-Research experiments normally operate under controlled assumptions.
-
-If an assumption is violated, silently recovering from the problem can be more dangerous than crashing.
-
-For example:
-
-```python
-assert len(predictions) == len(labels)
-assert torch.isfinite(loss)
+```bash
+git clone https://github.com/Porridge-Chou/researcher-not-dev.git \
+  ~/.agents/skills/researcher-not-dev
 ```
 
-is often preferable to:
+或者在项目中使用：
 
-```python
-try:
-    ...
-except Exception:
-    fallback()
+```bash
+mkdir -p .agents/skills
+
+ln -s /path/to/researcher-not-dev \
+  .agents/skills/researcher-not-dev
 ```
 
-A failed assertion exposes a broken experiment.
-
-A fallback may allow an invalid experiment to finish and produce believable numbers.
-
-Therefore:
-
-> **Fail fast instead of hiding research errors.**
-
----
-
-# 3. Minimum Falsifiable Experiments
-
-A research implementation does not need to become a complete system before the underlying hypothesis can be tested.
-
-For a new idea, prefer the cheapest experiment that can provide meaningful evidence.
-
-For example:
-
-```text
-baseline
-   ↓
-add proposed component
-   ↓
-small subset / short run
-   ↓
-inspect metric or visualization
-   ↓
-signal?
- ┌───────┴───────┐
- no              yes
- ↓                ↓
-diagnose       scale experiment
- ↓
-modify/reject
-```
-
-Possible early experiments include:
-
-- small subsets;
-- short training schedules;
-- a single random seed;
-- simple distributions;
-- learning curves;
-- embedding plots;
-- qualitative examples.
-
-Full-data training, multi-seed evaluation, extensive ablations, and statistical analysis should follow when they are needed to establish the final result.
-
-The Skill does not replace rigorous final evaluation.
-
-It prevents rigorous final evaluation from being performed **before we know whether the idea is worth evaluating**.
-
----
-
-# 4. Minimal Patch Over Architecture
-
-Research code changes frequently.
-
-An abstraction designed today may become irrelevant after tomorrow's experiment.
-
-Therefore the Skill favors:
-
-```text
-explicit code
-small patch
-local modification
-simple experiment
-```
-
-over:
-
-```text
-new architecture
-generic framework
-future-proof abstraction
-repository-wide refactor
-```
-
-Refactoring is still allowed when:
-
-- the current architecture blocks the experiment;
-- the structure creates correctness risks;
-- implementing the hypothesis without refactoring would be substantially harder.
-
-The rule is not:
-
-> Never refactor.
-
-It is:
-
-> Refactor only when it helps answer the current research question.
-
----
-
-# 5. One Experiment, One Question
-
-Whenever practical, one experiment should answer one research question.
-
-If a proposed method improves performance while simultaneously changing:
-
-- preprocessing;
-- optimizer;
-- backbone;
-- augmentation;
-- learning rate;
-- training budget;
-
-the experiment becomes difficult to interpret.
-
-The Skill therefore encourages controlled comparisons and minimal experimental changes.
-
-This matters especially for paper reproduction and ablation studies.
-
----
-
-# 6. Negative Results Are Results
-
-Coding agents are extremely good at continuing to optimize.
-
-That can become a problem in research.
-
-A failed idea can trigger:
-
-```text
-change learning rate
-↓
-change optimizer
-↓
-change scheduler
-↓
-change loss weight
-↓
-add normalization
-↓
-change architecture
-↓
-run again
-```
-
-Eventually performance may improve, but the original hypothesis may no longer explain the improvement.
-
-`researcher-not-dev` encourages another workflow:
-
-```text
-unexpected result
-↓
-form diagnostic hypothesis
-↓
-run cheapest discriminating experiment
-↓
-update belief
-↓
-keep / modify / reject
-```
-
-A clean negative result is often more useful than twenty uninterpretable tuning runs.
-
----
-
-# research_log.md
-
-The Skill maintains a lightweight research decision trail.
-
-Example:
-
-```markdown
-## Exp 07 — Contrastive temperature
-
-### Hypothesis
-Lower temperature should improve separation between positive and negative pairs.
-
-### Change
-temperature: 0.10 → 0.05
-
-### Result
-mAP: 0.642 → 0.641
-
-### Diagnosis
-No evidence that the previous temperature caused poor separation.
-
-### Decision
-Reject.
-
-### Next
-Inspect positive/negative similarity distributions.
-```
-
-The log should answer:
-
-> What did we believe, what did we change, what happened, and what should we do next?
-
-It is not intended to become a full experiment-management system.
-
----
-
-# When to Use
-
-Use `researcher-not-dev` for:
-
-- AI research;
-- exploratory experiments;
-- paper reproduction;
-- baseline implementation;
-- ablation studies;
-- hypothesis testing;
-- research prototypes;
-- model experimentation;
-- debugging research results.
-
-Example:
+### 使用
 
 ```text
 $researcher-not-dev
 
-Reproduce the baseline first, then implement the proposed loss.
-Run the minimum experiment needed to determine whether the loss provides useful signal.
+复现 baseline，然后实现新的 loss。
+
+优先设计能够验证核心假设的最小实验，
+避免与研究问题无关的工程化工作。
 ```
 
-Codex may also activate the Skill automatically when a task matches its description.
+适合论文复现、baseline 实现、ablation、模型实验、idea 快速验证和异常结果诊断。
 
 ---
 
-# When NOT to Use
+> **先证明 idea 值得做，再把它做漂亮。**
 
-Do not use this Skill when building:
-
-- production services;
-- deployed applications;
-- security-critical systems;
-- public SDKs or libraries;
-- infrastructure expected to be maintained long term;
-- software explicitly requiring strong fault tolerance or compatibility guarantees.
-
-In those environments, normal software-engineering practices should take priority.
-
----
-
-# Installation
-
-For a user-level installation on a remote development server:
-
-```bash
-mkdir -p ~/.agents/skills
-git clone YOUR_REPOSITORY_URL ~/.agents/skills/researcher-not-dev
-```
-
-Expected structure:
-
-```text
-~/.agents/skills/
-└── researcher-not-dev/
-    ├── SKILL.md
-    ├── README.md
-    └── LICENSE
-```
-
-When using VS Code Remote SSH, install the Skill on the **remote server where Codex is running**, rather than only on the local machine.
-
----
-
-# Guiding Principles
-
-```text
-scientific correctness > production completeness
-
-evidence > infrastructure
-
-experiment > architecture
-
-minimal falsifiable test > complete system
-
-minimal patch > broad refactor
-
-fail fast > defensive fallback
-
-negative evidence > endless tuning
-```
-
-The goal is not to write worse software.
-
-The goal is to avoid solving a software-engineering problem before determining whether the research idea works.
+完整行为规范见 [`SKILL.md`](./SKILL.md)。
